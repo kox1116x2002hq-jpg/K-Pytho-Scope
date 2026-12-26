@@ -174,11 +174,24 @@ void testCapture()
             p.processBlock (ramp, midi);
         }
         p.setNonRealtime (false);
-        juce::Thread::sleep (100);
-        p.capture.writeRecent (grownFile, 300);
-        const auto full = samplesOf (grownFile);
-        check (full.getNumSamples() == 300 * 48000 && juce::approximatelyEqual (full.getSample (0, 0), 0.011f)
-                   && juce::approximatelyEqual (full.getSample (1, full.getNumSamples() - 1), 0.310f), "ring buffer wraps at 300 s");
+
+        // 長さは先に上限へ届くので、最後に流した音がキャプチャスレッドから履歴へ届くまで待って比べる
+        juce::String found;
+        const auto wrapped = [&]
+        {
+            p.capture.writeRecent (grownFile, 300);
+            const auto full = samplesOf (grownFile);
+            const auto first = full.getSample (0, 0), last = full.getSample (1, full.getNumSamples() - 1);
+            found << " [" << full.getNumSamples() << ": " << first << " - " << last << "]";
+            return full.getNumSamples() == 300 * 48000 && juce::approximatelyEqual (first, 0.011f) && juce::approximatelyEqual (last, 0.310f);
+        };
+        bool ok = wrapped();
+        for (int i = 0; i < 10 && ! ok; ++i)
+        {
+            juce::Thread::sleep (200);
+            ok = wrapped();
+        }
+        check (ok, "ring buffer wraps at 300 s" + found);
         grownFile.deleteFile();
     }
 

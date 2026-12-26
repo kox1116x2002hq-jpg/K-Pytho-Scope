@@ -55,16 +55,17 @@ jobs:
           lipo -info "build/PythoScope_artefacts/Release/VST3/K-Pytho Scope.vst3/Contents/MacOS/K-Pytho Scope"
           shasum -a 256 K-Pytho-Scope-macOS.zip
 
-      - name: Test the package
-        run: |
-          mkdir screenshots
-          PYTHOSCOPE_SCREENSHOT_DIR="$PWD/screenshots" scripts/test_package.sh K-Pytho-Scope-macOS.zip "$(find build/PythoScopeTests_artefacts -type f -name PythoScopeTests | head -1)"
-
       - uses: actions/upload-artifact@v7
         with:
           name: K-Pytho-Scope-macOS.zip
           path: K-Pytho-Scope-macOS.zip
           archive: false
+
+      - name: Test the package
+        run: |
+          mkdir screenshots
+          PYTHOSCOPE_SCREENSHOT_DIR="$PWD/screenshots" scripts/test_package.sh K-Pytho-Scope-macOS.zip "$(find build/PythoScopeTests_artefacts -type f -name PythoScopeTests | head -1)"
+
       - uses: actions/upload-artifact@v7
         with:
           name: screenshots-macOS
