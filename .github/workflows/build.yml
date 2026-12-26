@@ -21,6 +21,7 @@ jobs:
   # Windows 用の FFmpeg は、Linux 上の MinGW-w64 で作る
   ffmpeg-windows:
     name: FFmpeg (Windows)
+    if: false # このブランチは Mac 版だけを作る
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -93,7 +94,7 @@ jobs:
 
   macos:
     name: macOS (Apple Silicon)
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
@@ -166,6 +167,18 @@ jobs:
         with:
           name: screenshots-macOS
           path: screenshots
+
+  # どの種類の Mac に空きがあるかを調べる
+  probe:
+    name: Probe (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15-intel, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - run: sw_vers && uname -m && xcodebuild -version
 
   # 上で作った配布物を、Intel Mac でそのまま確かめる
   macos-intel:
