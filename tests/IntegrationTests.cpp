@@ -8,6 +8,7 @@
 #include "Theme.h"
 #include <cmath>
 #include <cstring>
+#include <functional>
 #include <iostream>
 
 namespace
@@ -412,14 +413,53 @@ void testAnalysis()
     }
     check (! folder.exists(), "temporary files are removed");
 }
+/** 商品画像用の画面。300 秒を選び、曲のように音量が変わるテスト音声を最後まで解析する。 */
+void captureProductScreens()
+{
+    PythoScopeProcessor p;
+    p.setPlayConfigDetails (2, 2, 48000, 512);
+    p.prepareToPlay (48000, 512);
+    p.setCaptureSeconds (300);
+    std::unique_ptr<juce::AudioProcessorEditor> editor (p.createEditor());
+
+    const float sections[] = { 0.45f, 0.7f, 1.0f, 0.6f, 0.75f, 1.0f, 0.35f, 1.0f, 1.0f, 0.5f }; // 30 秒ずつ
+    juce::AudioBuffer<float> buffer (2, 512);
+    juce::MidiBuffer midi;
+    juce::Random random (1);
+    p.setNonRealtime (true);
+    for (int position = 0; position < 301 * 48000; position += 512)
+    {
+        for (int i = 0; i < 512; ++i)
+        {
+            const auto t = (position + i) / 48000.0;
+            const auto gain = sections[juce::jmin (9, (int) (t / 30.0))];
+            const auto low = 0.35f * (float) std::sin (juce::MathConstants<double>::twoPi * 60.0 * t);
+            const auto noise = (random.nextFloat() - 0.5f) * (float) std::exp (-10.0 * std::fmod (t, 0.5));
+            const auto pad = 0.25f * (float) std::sin (juce::MathConstants<double>::twoPi * 440.0 * t);
+            buffer.setSample (0, i, gain * (pad + noise + low));
+            buffer.setSample (1, i, gain * (pad + noise * 0.6f - low));
+        }
+        p.processBlock (buffer, midi);
+    }
+    p.setNonRealtime (false);
+    check (eventually ([&] { return p.capture.getAvailableSeconds() > 299.9; }), "300 s are available");
+
+    for (const auto* type : { "phase", "loudness", "spectrum", "musical" })
+    {
+        p.engine.analyseLive (type, p.getCaptureSeconds());
+        const auto status = waitUntilDone (p.engine);
+        check (status.state == AnalysisEngine::State::finished && status.report->plot.isValid(), juce::String (type) + " " + status.message);
+        pump (300);
+        screenshot (*editor, juce::String ("booth_") + type);
+    }
+}
 }
 
 int main()
 {
     const juce::ScopedJuceInitialiser_GUI gui;
     std::cout << "backend: " << BackendLocator::find().command.joinIntoString (" ") << std::endl;
-    testCapture();
-    testAnalysis();
+    captureProductScreens();
     std::cout << (failures == 0 ? "all passed" : juce::String (failures) + " failed") << std::endl;
     return failures == 0 ? 0 : 1;
 }

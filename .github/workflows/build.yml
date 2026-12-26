@@ -1,195 +1,36 @@
+# 商品画像用の画面を、配布する Windows 版の zip に入っている解析プログラムで撮る
 name: build
-
 on:
   push:
-    branches: [main]
-  pull_request:
-  workflow_dispatch:
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
+    branches: [booth-screenshots]
 permissions:
   contents: read
-
+  actions: read
 defaults:
   run:
     shell: bash
-
 jobs:
-  # Windows 用の FFmpeg は、Linux 上の MinGW-w64 で作る
-  ffmpeg-windows:
-    name: FFmpeg (Windows)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64-win32
-      - run: scripts/build_ffmpeg.sh windows ffmpeg
-      - uses: actions/upload-artifact@v7
-        with:
-          name: ffmpeg-windows
-          path: ffmpeg
-          retention-days: 1
-
-  windows:
-    name: Windows
-    needs: ffmpeg-windows
+  screens:
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12.10"
-
-      - uses: actions/download-artifact@v7
-        with:
-          name: ffmpeg-windows
-          path: ffmpeg
-
-      - name: Check for blanks in the licence documents
-        run: if grep -rnF '[[' license; then echo "::warning::license/ に未記入の箇所があります。公開前に埋めてください。"; fi
-
-      - name: Python tests
+      - name: Build the test program
         run: |
-          python -m pip install -r backend/requirements.txt -c packaging/constraints.txt pytest pyinstaller
-          PYTHOSCOPE_FFMPEG_DIR="$(cygpath -w "$PWD/ffmpeg")" python -m pytest backend/tests
-
-      - name: Build plugin
-        run: |
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-          cmake --build build --config Release --parallel 4
-
-      - name: Package
-        run: |
-          package="dist/K-Pytho Scope"
-          vst3="$package/K-Pytho Scope.vst3"
-          mkdir -p "$package"
-          cp -R "build/PythoScope_artefacts/Release/VST3/K-Pytho Scope.vst3" packaging/README.txt packaging/EULA.txt packaging/VST_Compatible_Logo.png license "$package/"
-          mkdir -p "$vst3/Contents/Resources/third_party_bin"
-          cp -R ffmpeg "$vst3/Contents/Resources/third_party_bin/"
-          python scripts/build_worker.py --out "$vst3/Contents/Resources/backend"
-          (cd dist && 7z a -tzip ../K-Pytho-Scope-Windows.zip "K-Pytho Scope" > /dev/null)
-
-      - name: Test the package
-        run: |
-          mkdir screenshots
-          export PYTHOSCOPE_SCREENSHOT_DIR="$(cygpath -w "$PWD/screenshots")"
-          scripts/test_package.sh K-Pytho-Scope-Windows.zip "$(find build/PythoScopeTests_artefacts -name PythoScopeTests.exe | head -1)"
-
-      - uses: actions/upload-artifact@v7
-        with:
-          # archive: false では、name によらずファイル名が成果物の名前になる。読み手のために同じ名前を書いておく
-          name: K-Pytho-Scope-Windows.zip
-          # 二重の zip にせず、そのまま配布できる形で残す
-          path: K-Pytho-Scope-Windows.zip
-          archive: false
-      - uses: actions/upload-artifact@v7
-        with:
-          name: screenshots-Windows
-          path: screenshots
-
-  macos:
-    name: macOS (Apple Silicon)
-    runs-on: macos-latest
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v7
-      # Python のライブラリは CPU ごとに別なので、解析プログラムは両方の Python で 1 つずつ作る。
-      # Intel 用の Python は Rosetta 2 で動く。
-      - uses: actions/setup-python@v7
-        id: python-x86_64
-        with:
-          python-version: "3.12.10"
-          architecture: x64
-      - uses: actions/setup-python@v7
-        id: python-arm64
-        with:
-          python-version: "3.12.10"
-          architecture: arm64
-
-      - name: Build FFmpeg
-        run: scripts/build_ffmpeg.sh macos ffmpeg
-
-      - name: Python tests and workers
+          cmake -S . -B build
+          cmake --build build --config Release --parallel 4 --target PythoScopeTests
+      - name: Take the screens
         env:
-          PYTHOSCOPE_FFMPEG_DIR: ${{ github.workspace }}/ffmpeg
-          PYTHON_arm64: ${{ steps.python-arm64.outputs.python-path }}
-          PYTHON_x86_64: ${{ steps.python-x86_64.outputs.python-path }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          for cpu in arm64 x86_64; do
-            python="PYTHON_$cpu"
-            "${!python}" -m venv "venv-$cpu"
-            # Python 自体は両方の CPU で動くため、どちらとして動かすかを毎回指定する
-            run=(arch "-$cpu" "venv-$cpu/bin/python")
-            # そのまま入れるとビルド機の macOS 用が選ばれ、古い macOS で動かなくなる
-            "${run[@]}" -m pip download --only-binary=:all: --platform "macosx_12_0_$cpu" -d "wheels-$cpu" -r backend/requirements.txt -c packaging/constraints.txt
-            "${run[@]}" -m pip install --no-index --find-links "wheels-$cpu" -r backend/requirements.txt -c packaging/constraints.txt
-            "${run[@]}" -m pip install pytest pyinstaller
-            "${run[@]}" -m pytest backend/tests
-            "${run[@]}" scripts/build_worker.py --out "dist/backend/$cpu"
-          done
-
-      - name: Build plugin
-        run: |
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-          cmake --build build --config Release --parallel 4
-
-      - name: Package
-        run: |
-          scripts/package_macos.sh "build/PythoScope_artefacts/Release/VST3/K-Pytho Scope.vst3" dist/backend ffmpeg K-Pytho-Scope-macOS.zip
-          tar -czf tests.tar.gz -C "$(dirname "$(find build/PythoScopeTests_artefacts -type f -name PythoScopeTests | head -1)")" PythoScopeTests
-
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17898370399/zip" > package.zip
+          echo "05f334e287ba16cfc31303fbed697b5918f4acae9020b0bbee06a918a97b8741  package.zip" | sha256sum -c
+          7z x -y -opackage package.zip > /dev/null
+          bin="package/K-Pytho Scope/K-Pytho Scope.vst3/Contents/x86_64-win"
+          cp "$(find build/PythoScopeTests_artefacts -name PythoScopeTests.exe | head -1)" "$bin/"
+          mkdir screens
+          PYTHOSCOPE_SCREENSHOT_DIR="$(cygpath -w "$PWD/screens")" "$bin/PythoScopeTests.exe"
       - uses: actions/upload-artifact@v7
         with:
-          # archive: false では、name によらずファイル名が成果物の名前になる。読み手のために同じ名前を書いておく
-          name: K-Pytho-Scope-macOS.zip
-          # 二重の zip にせず、そのまま配布できる形で残す
-          path: K-Pytho-Scope-macOS.zip
-          archive: false
-      - uses: actions/upload-artifact@v7
-        with:
-          name: macos-tests
-          path: tests.tar.gz
-          retention-days: 1
-
-      - name: Test the package
-        run: |
-          mkdir screenshots && tar -xzf tests.tar.gz
-          PYTHOSCOPE_SCREENSHOT_DIR="$PWD/screenshots" scripts/test_package.sh K-Pytho-Scope-macOS.zip PythoScopeTests
-      - name: Test the package in an Intel DAW (Rosetta 2)
-        run: scripts/test_package.sh K-Pytho-Scope-macOS.zip PythoScopeTests arch -x86_64
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: screenshots-macOS
-          path: screenshots
-
-  # 上で作った配布物を、Intel Mac でそのまま確かめる
-  macos-intel:
-    name: macOS (Intel)
-    needs: macos
-    runs-on: macos-26-intel
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12.10"
-      - uses: actions/download-artifact@v8
-        with:
-          name: K-Pytho-Scope-macOS.zip
-          skip-decompress: true
-      - uses: actions/download-artifact@v7
-        with:
-          name: macos-tests
-      - name: Python tests
-        run: |
-          python -m pip install -r backend/requirements.txt -c packaging/constraints.txt pytest
-          python -m pytest backend/tests
-      - name: Test the package
-        run: |
-          tar -xzf tests.tar.gz
-          scripts/test_package.sh K-Pytho-Scope-macOS.zip PythoScopeTests
+          name: booth-screens
+          path: screens
