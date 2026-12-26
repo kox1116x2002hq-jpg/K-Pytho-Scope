@@ -1,0 +1,10 @@
+{
+  "surface": "#191919",
+  "grid": "#2e2e2e",
+  "axis": "#4a4a4a",
+  "text": "#efefef",
+  "text_muted": "#9c9c9c",
+  "series": ["#338ced", "#e76624", "#00a888"],
+  "sequential": ["#191919", "#0e3d7e", "#2370cd", "#6aabf1", "#cce3fd"],
+  "critical": "#eb6263"
+}

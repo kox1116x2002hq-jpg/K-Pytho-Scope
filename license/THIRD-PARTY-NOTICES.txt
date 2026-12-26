@@ -1,0 +1,352 @@
+THIRD-PARTY NOTICES FOR K-PYTHO SCOPE
+=====================================
+
+K-Pytho Scope includes the third-party software listed below. The full license
+texts are in the folders shown for each item.
+
+This software is based in part on the work of the Independent JPEG Group.
+
+Portions of this software are copyright (C) The FreeType Project
+(https://freetype.org). All rights reserved.
+
+This software uses software from the FFmpeg project (https://ffmpeg.org) under
+the GNU Lesser General Public License (LGPL) version 2.1 or later. FFmpeg is
+contained in separate files in third_party_bin/ffmpeg, which you may replace
+with a modified version. See lgpl/LGPL-NOTICE.txt.
+
+This product uses libsndfile, LAME and mpg123, which are licensed under the GNU
+Lesser General Public License (LGPL). They are contained in a separate file
+(libsndfile_x64.dll on Windows, libsndfile_arm64.dylib and
+libsndfile_x86_64.dylib on macOS), which you may replace with a modified
+version. The macOS version also uses libquadmath (LGPL). See
+lgpl/LGPL-NOTICE.txt.
+
+Unless noted otherwise, the items below apply to both the Windows and the macOS
+version.
+
+
+A. Plug-in (JUCE)
+-----------------
+
+JUCE
+  Version: 9.0.7
+  License: JUCE 9 End User Licence Agreement (commercial licence)
+  Text:    https://juce.com/legal/juce-9-licence/
+  Note:    The components below are included in JUCE
+
+VST 3 SDK
+  Version: 3.8.0
+  License: MIT
+  Text:    plugin/vst3sdk/
+
+zlib (JUCE)
+  Version: 1.3.2
+  License: Zlib
+  Text:    plugin/zlib/
+
+HarfBuzz (JUCE)
+  Version: 15.0.0
+  License: MIT-Modern-Variant
+  Text:    plugin/harfbuzz/
+
+SheenBidi (JUCE)
+  Version: 2.9.0
+  License: Apache-2.0
+  Text:    plugin/sheenbidi/
+
+LunaSVG
+  Version: 3.5.0
+  License: MIT
+  Text:    plugin/lunasvg/
+
+PlutoVG (with FreeType code)
+  Version: 1.3.2
+  License: MIT AND FTL
+  Text:    plugin/plutovg/
+
+libpng (JUCE)
+  Version: 1.6.58
+  License: libpng-2.0
+  Text:    plugin/libpng/
+
+Independent JPEG Group jpeglib
+  Version: 10
+  License: IJG
+  Text:    plugin/jpeglib/
+
+libwebp (JUCE)
+  Version: 1.6.0
+  License: BSD-3-Clause
+  Text:    plugin/libwebp/
+
+FLAC (JUCE)
+  Version: 1.5.0
+  License: BSD-3-Clause
+  Text:    plugin/flac/
+
+libogg (JUCE)
+  Version: 1.3.6
+  License: BSD-3-Clause
+  Text:    plugin/ogg/
+
+libvorbis (JUCE)
+  Version: 1.3.7
+  License: BSD-3-Clause
+  Text:    plugin/vorbis/
+
+Opus (JUCE)
+  Version: 1.6.1
+  License: BSD-3-Clause
+  Text:    plugin/opus/
+
+opusfile
+  Version: 0.12-59-g6dfd29e
+  License: BSD-3-Clause
+  Text:    plugin/opusfile/
+
+libopusenc
+  Version: 0.3
+  License: BSD-3-Clause
+  Text:    plugin/libopusenc/
+
+
+B. Python runtime and native libraries (analysis worker)
+--------------------------------------------------------
+
+Python
+  Version: 3.12.10
+  License: PSF-2.0 and others
+  Text:    python-runtime/python/
+  Note:    Includes the conditions for the Microsoft runtime files
+
+OpenSSL
+  Version: 3.0.16
+  License: Apache-2.0
+  Text:    python-runtime/openssl/
+
+zlib
+  Version: 1.3.1 / 1.3.2
+  License: Zlib
+  Text:    python-runtime/zlib/
+  Note:    Windows version only (macOS uses the system library)
+
+bzip2
+  Version: 1.0.8
+  License: bzip2-1.0.6
+  Text:    python-runtime/bzip2/
+  Note:    Windows version only (macOS uses the system library)
+
+XZ Utils (liblzma)
+  Version: 5.2.5 (Windows) / 5.2.3 (macOS)
+  License: Public domain
+  Text:    python-runtime/xz/
+  Note:    The copy in Pillow is 5.8.4, see python-packages/pillow/
+
+libffi
+  Version: 3.4.4 (and the copy in cffi)
+  License: MIT
+  Text:    python-runtime/libffi/
+  Note:    In Python: Windows version only (macOS uses the system library)
+
+Expat
+  Version: 2.7.1
+  License: MIT
+  Text:    python-runtime/expat/
+
+libmpdec
+  Version: 2.5.1
+  License: BSD-2-Clause
+  Text:    python-runtime/libmpdec/
+
+Unicode Character Database
+  Version: 15.0.0
+  License: Unicode-DFS-2016
+  Text:    python-runtime/unicode/
+
+PyInstaller bootloader
+  Version: 6.x
+  License: GPL-2.0-or-later WITH Bootloader-exception; Apache-2.0
+  Text:    python-runtime/pyinstaller/
+
+
+C. LGPL software (FFmpeg, libsndfile and its components, libquadmath)
+---------------------------------------------------------------------
+
+FFmpeg (ffmpeg, ffprobe)
+  Version: 9.1
+  License: LGPL-2.1-or-later
+  Text:    lgpl/ffmpeg/
+  Note:    Separate, replaceable files in third_party_bin/ffmpeg. Built without
+           --enable-gpl, --enable-nonfree and --enable-version3
+
+MinGW-w64 runtime (in the Windows version of FFmpeg)
+  Version: 11.0.1
+  License: BSD-3-Clause and others
+  Text:    lgpl/ffmpeg/COPYING.MinGW-w64-runtime.txt
+
+libsndfile
+  Version: 1.2.2
+  License: LGPL-2.1-or-later
+  Text:    lgpl/libsndfile/
+  Note:    Separate, replaceable file: libsndfile_x64.dll (Windows),
+           libsndfile_arm64.dylib and libsndfile_x86_64.dylib (macOS)
+
+LAME
+  Version: 3.100
+  License: LGPL-2.0-or-later
+  Text:    lgpl/lame/
+  Note:    Inside the libsndfile file
+
+mpg123 (libmpg123)
+  Version: 1.32.9 (Windows) / 1.32.3 (macOS)
+  License: LGPL-2.1
+  Text:    lgpl/mpg123/
+  Note:    Inside the libsndfile file
+
+libquadmath (GCC)
+  Version: 12.1 (Apple Silicon) / 15.2.0 (Intel)
+  License: LGPL-2.1-or-later
+  Text:    lgpl/libsndfile/COPYING (same license text);
+           copyright notice in python-packages/scipy/macos/LICENSE.txt
+  Note:    macOS version only. Separate, replaceable file: libquadmath.0.dylib
+
+FLAC (in libsndfile)
+  Version: 1.4.3
+  License: BSD-3-Clause
+  Text:    lgpl/bsd-components/flac/
+
+libogg (in libsndfile)
+  Version: 1.3.5
+  License: BSD-3-Clause
+  Text:    lgpl/bsd-components/ogg/
+
+libvorbis (in libsndfile)
+  Version: 1.3.7
+  License: BSD-3-Clause
+  Text:    lgpl/bsd-components/vorbis/
+
+Opus (in libsndfile)
+  Version: 1.5.2 (Windows) / 1.4 (macOS)
+  License: BSD-3-Clause
+  Text:    lgpl/bsd-components/opus/
+
+
+D. Python packages (analysis worker)
+------------------------------------
+
+NumPy (with OpenBLAS, LAPACK, GCC runtime)
+  Version: 2.5.5
+  License: BSD-3-Clause and others; GPL-3.0-or-later WITH GCC-exception-3.1
+  Text:    python-packages/numpy/ (macOS binaries: python-packages/numpy/macos/)
+
+SciPy (with HiGHS, SuperLU, ARPACK, PROPACK, Qhull, Boost, COBYQA and others)
+  Version: 1.18.1
+  License: BSD-3-Clause and others; GPL-3.0-or-later WITH GCC-exception-3.1
+  Text:    python-packages/scipy/ (macOS binaries: python-packages/scipy/macos/)
+
+Matplotlib (with FreeType, HarfBuzz, fonts and others)
+  Version: 3.11.2
+  License: Matplotlib license (PSF-based) and others
+  Text:    python-packages/matplotlib/
+
+Pillow (with FreeType, libjpeg-turbo, libtiff, libwebp, libavif and others)
+  Version: 13.0.0
+  License: MIT-CMU and others
+  Text:    python-packages/pillow/ (macOS binaries: python-packages/pillow/macos/)
+
+python-soundfile
+  Version: 0.14.0
+  License: BSD-3-Clause
+  Text:    python-packages/soundfile/
+
+pyloudnorm
+  Version: 0.2.0
+  License: MIT
+  Text:    python-packages/pyloudnorm/
+
+cffi
+  Version: 2.1.1
+  License: MIT-0
+  Text:    python-packages/cffi/
+
+pycparser
+  Version: 3.12
+  License: BSD-3-Clause
+  Text:    python-packages/pycparser/
+
+contourpy
+  Version: 1.4.0
+  License: BSD-3-Clause
+  Text:    python-packages/contourpy/
+
+kiwisolver
+  Version: 1.5.1
+  License: BSD-3-Clause
+  Text:    python-packages/kiwisolver/
+
+cycler
+  Version: 0.12.1
+  License: BSD-3-Clause
+  Text:    python-packages/cycler/
+
+python-dateutil
+  Version: 4.0.0
+  License: BSD-3-Clause
+  Text:    python-packages/python_dateutil/
+
+fontTools
+  Version: 4.69.1
+  License: MIT
+  Text:    python-packages/fonttools/
+
+pyparsing
+  Version: 3.3.4
+  License: MIT
+  Text:    python-packages/pyparsing/
+
+packaging
+  Version: 26.4
+  License: Apache-2.0 OR BSD-2-Clause
+  Text:    python-packages/packaging/
+
+typing_extensions
+  Version: 4.16.0
+  License: PSF-2.0
+  Text:    python-packages/typing_extensions/
+
+tzdata
+  Version: 2026.6
+  License: Apache-2.0
+  Text:    python-packages/tzdata/
+  Note:    Windows version only
+
+pybind11 (in contourpy, Matplotlib, SciPy)
+  Version: version not identified
+  License: BSD-3-Clause
+  Text:    python-packages/pybind11/
+
+cppy (in kiwisolver)
+  Version: version not identified
+  License: BSD-3-Clause
+  Text:    python-packages/cppy/
+
+
+E. Microsoft runtime files (Windows version only)
+-------------------------------------------------
+
+Universal CRT (ucrtbase.dll, api-ms-win-*.dll)
+  Version: 10.0.26100.1742
+  License: Microsoft redistribution terms
+  Text:    python-runtime/python/
+  Note:    See "Additional Conditions for this Windows binary build"
+
+Visual C++ runtime (VCRUNTIME140*.dll, msvcp140-*.dll)
+  Version: 14.42.34438.0 (VCRUNTIME140)
+  License: Microsoft redistribution terms
+  Text:    python-runtime/python/
+  Note:    See "Additional Conditions for this Windows binary build"
+
+Visual C++ runtime (statically linked in K-Pytho Scope.vst3)
+  Version: MSVC build tools version not identified
+  License: Microsoft redistribution terms
+  Text:    https://visualstudio.microsoft.com/license-terms/

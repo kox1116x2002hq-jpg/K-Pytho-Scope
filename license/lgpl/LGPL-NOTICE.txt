@@ -1,0 +1,43 @@
+LGPL SOFTWARE IN K-PYTHO SCOPE
+==============================
+
+K-Pytho Scope's analysis worker uses the following software, which is licensed
+under the GNU Lesser General Public License (LGPL):
+
+  FFmpeg 9.1         LGPL-2.1-or-later   ffmpeg/COPYING.LGPLv2.1
+  libsndfile 1.2.2   LGPL-2.1-or-later   libsndfile/COPYING
+  LAME 3.100         LGPL-2.0-or-later   lame/LGPL-2.0.txt
+  mpg123             LGPL-2.1            mpg123/COPYING
+                     (1.32.9 on Windows, 1.32.3 on macOS)
+  libquadmath        LGPL-2.1-or-later   libsndfile/COPYING (macOS version only)
+
+FFmpeg is contained in these separate files, which the analysis worker runs as
+external programs. K-Pytho Scope does not own FFmpeg. It is unmodified and was
+built without --enable-gpl, --enable-nonfree and --enable-version3:
+
+  K-Pytho Scope.vst3/Contents/Resources/third_party_bin/ffmpeg/
+    ffmpeg, ffprobe (ffmpeg.exe, ffprobe.exe on Windows)
+    FFMPEG_BUILD_CONFIG.txt (configure options)
+
+libsndfile, LAME and mpg123 are contained in one file, the unmodified file
+distributed with python-soundfile 0.14.0:
+
+  Windows   libsndfile_x64.dll
+  macOS     libsndfile_arm64.dylib (Apple Silicon), libsndfile_x86_64.dylib (Intel)
+
+Copyright notices are in COPYRIGHT-NOTICES.md.
+
+libquadmath is the separate file libquadmath.0.dylib, the unmodified file
+distributed with SciPy 1.18.1. Its copyright notice is in
+../python-packages/scipy/macos/LICENSE.txt.
+
+You may replace these files with modified, interface-compatible versions.
+You may modify K-Pytho Scope for your own use and reverse engineer it for
+debugging such modifications, as the LGPL allows.
+
+Source code
+-----------
+The corresponding source code of this software is available as a separate
+download from the same download page as K-Pytho Scope.
+
+Contact: gaoqiaojian753@gmail.com

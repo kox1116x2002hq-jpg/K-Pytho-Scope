@@ -1,0 +1,8 @@
+*.sh text eol=lf
+*.bat text eol=crlf
+*.command text eol=lf
+packaging/README.txt -text
+packaging/EULA.txt -text
+backend/tests/data/** binary
+# 配布元の文書を一字も変えずに置く
+license/** -text

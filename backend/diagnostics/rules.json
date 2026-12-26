@@ -1,0 +1,343 @@
+{
+  "_comment": [
+    "診断ルール。上から順に評価し、levels は最初に一致したものだけを採用する。",
+    "when / levels の条件: [指標名, 演算子(< <= > >= ==), 値]。when はすべて満たしたときだけ判定する。",
+    "指標が null（計算できなかった）の場合、そのルールは無視される。",
+    "title / detail / advice の {指標名:.1f} は測定値に置き換わる。severity は critical / warn / info。"
+  ],
+  "ok_messages": {
+    "phase": {
+      "title": "位相とステレオバランスに問題は見つかりませんでした",
+      "detail": "相関値、低域のモノラル互換性、L/Rバランスはすべて基準値内です。",
+      "advice": "このまま進めて問題ありません。"
+    },
+    "loudness": {
+      "title": "ラウドネスとピークに問題は見つかりませんでした",
+      "detail": "ラウドネス、True Peak、ダイナミクスはすべて基準値内です。",
+      "advice": "このまま進めて問題ありません。"
+    },
+    "spectrum": {
+      "title": "帯域バランスに大きな偏りは見つかりませんでした",
+      "detail": "目立つ共振や、極端に多い・少ない帯域はありません（全体の傾き {slope_db_per_octave:.1f} dB/oct）。",
+      "advice": "このまま進めて問題ありません。ジャンルごとの違いは、参考曲を同じ画面で解析して比べてください。"
+    },
+    "musical": {
+      "title": "推定テンポは {tempo_bpm:.1f} BPM、推定キーは {key} です",
+      "detail": "拍のはっきりさは {tempo_clarity:.2f}、キーの一致度は {key_correlation:.2f} です。",
+      "advice": "テンポは、倍や半分などの値で推定されることがあります。曲に合わないときは読み替えてください。"
+    },
+    "media": {
+      "title": "ファイル形式に問題は見つかりませんでした",
+      "detail": "{codec_name}、{sample_rate_hz:.0f} Hz、{channel_count} チャンネルです。",
+      "advice": "このまま素材として使えます。"
+    }
+  },
+  "rules": [
+    {
+      "id": "silent",
+      "analysis": ["phase", "loudness", "spectrum", "musical", "media"],
+      "exclusive": true,
+      "levels": [{"severity": "info", "if": ["is_silent", "==", true]}],
+      "title": "音声がほぼ無音です",
+      "detail": "解析できる音量の信号が含まれていません。",
+      "advice": "DAWを再生しながらもう一度解析するか、トラックの音量とルーティングを確認してください。"
+    },
+    {
+      "id": "one_sided",
+      "analysis": ["phase"],
+      "levels": [{"severity": "warn", "if": ["is_one_sided", "==", true]}],
+      "title": "片方のチャンネルだけに音があります",
+      "detail": "LまたはRのどちらかがほぼ無音です。",
+      "advice": "意図した定位でなければ、パンの設定、ケーブルや入力チャンネルの割り当てを確認してください。"
+    },
+    {
+      "id": "mono_source",
+      "analysis": ["phase"],
+      "exclusive": true,
+      "levels": [{"severity": "info", "if": ["is_mono", "==", true]}],
+      "title": "モノラル音声です",
+      "detail": "1チャンネルの音声のため、位相干渉は起こりません。",
+      "advice": "ステレオの状態を確認したい場合は、ステレオトラックやマスターに挿して解析してください。"
+    },
+    {
+      "id": "low_band_phase",
+      "analysis": ["phase"],
+      "levels": [
+        {"severity": "critical", "if": ["correlation_low_band", "<", -0.3]},
+        {"severity": "warn", "if": ["correlation_low_band", "<", 0.0]}
+      ],
+      "title": "低域の位相干渉を検出",
+      "detail": "{low_band_cutoff_hz:.0f} Hz以下の相関値が {correlation_low_band:.2f} です。モノラル再生で低域が {mono_loss_low_band_db:.1f} dB変化します。",
+      "advice": "モノラル互換性に問題があります。低域のステレオ幅を狭めるか、該当トラックの位相反転（Polarity）を確認してください。"
+    },
+    {
+      "id": "low_band_wide",
+      "analysis": ["phase"],
+      "when": [["correlation_low_band", ">=", 0.0]],
+      "levels": [{"severity": "info", "if": ["correlation_low_band", "<", 0.5]}],
+      "title": "低域のステレオ幅が広めです",
+      "detail": "{low_band_cutoff_hz:.0f} Hz以下の相関値が {correlation_low_band:.2f} です。",
+      "advice": "クラブやスマートフォンなどモノラルに近い再生環境を重視する場合は、低域をモノラルに寄せることを検討してください。"
+    },
+    {
+      "id": "overall_phase",
+      "analysis": ["phase"],
+      "levels": [
+        {"severity": "critical", "if": ["correlation_overall", "<", -0.3]},
+        {"severity": "warn", "if": ["correlation_overall", "<", 0.0]}
+      ],
+      "title": "全体が逆相に寄っています",
+      "detail": "全体の相関値が {correlation_overall:.2f} です。モノラル再生で音量が {mono_loss_db:.1f} dB変化します。",
+      "advice": "左右どちらかの位相反転（Polarity）、ステレオ拡張プラグインのかけすぎ、短いディレイによる左右差を確認してください。"
+    },
+    {
+      "id": "momentary_phase",
+      "analysis": ["phase"],
+      "when": [["correlation_overall", ">=", 0.0]],
+      "levels": [{"severity": "info", "if": ["negative_time_percent", ">=", 10]}],
+      "title": "一時的に逆相になる区間があります",
+      "detail": "全体の {negative_time_percent:.0f}% の時間で相関値が0を下回り、最小値は {correlation_min:.2f} です。",
+      "advice": "グラフで相関値が0を下回る時刻を確認し、そこで鳴っているトラックのステレオ処理を見直してください。"
+    },
+    {
+      "id": "balance_left",
+      "analysis": ["phase"],
+      "levels": [
+        {"severity": "warn", "if": ["lr_balance_db", ">", 3.0]},
+        {"severity": "info", "if": ["lr_balance_db", ">", 1.5]}
+      ],
+      "title": "音量が左に偏っています",
+      "detail": "Lの方がRより {lr_balance_db:.1f} dB大きくなっています。",
+      "advice": "意図した定位でなければ、パンの配置と左右の音量差を確認してください。"
+    },
+    {
+      "id": "balance_right",
+      "analysis": ["phase"],
+      "levels": [
+        {"severity": "warn", "if": ["lr_balance_db", "<", -3.0]},
+        {"severity": "info", "if": ["lr_balance_db", "<", -1.5]}
+      ],
+      "title": "音量が右に偏っています",
+      "detail": "L/Rバランスは {lr_balance_db:.1f} dBで、Rの方が大きくなっています。",
+      "advice": "意図した定位でなければ、パンの配置と左右の音量差を確認してください。"
+    },
+    {
+      "id": "clipping",
+      "analysis": ["loudness"],
+      "levels": [{"severity": "critical", "if": ["clip_count", ">=", 1]}],
+      "title": "クリップの可能性があります",
+      "detail": "最大レベルに張り付いた箇所が {clip_count:.0f} か所あります。",
+      "advice": "歪みが意図したものでなければ、マスターより前の段階で音量を下げ、リミッターへの突っ込みを減らしてください。"
+    },
+    {
+      "id": "true_peak",
+      "analysis": ["loudness"],
+      "levels": [
+        {"severity": "critical", "if": ["true_peak_dbtp", ">", 0.0]},
+        {"severity": "warn", "if": ["true_peak_dbtp", ">", -1.0]}
+      ],
+      "title": "True Peakが高すぎます",
+      "detail": "True Peakが {true_peak_dbtp:.1f} dBTPです（目安は -1.0 dBTP以下）。",
+      "advice": "配信や変換時に音割れする可能性があります。リミッターのシーリングを -1.0 dBTP以下に設定してください。"
+    },
+    {
+      "id": "too_loud",
+      "analysis": ["loudness"],
+      "levels": [
+        {"severity": "critical", "if": ["integrated_lufs", ">", -6.0]},
+        {"severity": "warn", "if": ["integrated_lufs", ">", -9.0]}
+      ],
+      "title": "ラウドネスが過度に高くなっています",
+      "detail": "Integratedが {integrated_lufs:.1f} LUFSです。",
+      "advice": "多くの配信サービスでは再生時に音量が下げられ、潰れた音だけが残ります。リミッターやマキシマイザーのゲインを下げてください。"
+    },
+    {
+      "id": "too_quiet",
+      "analysis": ["loudness"],
+      "levels": [{"severity": "info", "if": ["integrated_lufs", "<", -24.0]}],
+      "title": "ラウドネスが低めです",
+      "detail": "Integratedが {integrated_lufs:.1f} LUFSです。",
+      "advice": "完成した曲のマスターであれば音量を上げる余地があります。個別トラックやミックス途中の素材なら問題ありません。"
+    },
+    {
+      "id": "over_compressed",
+      "analysis": ["loudness"],
+      "when": [["integrated_lufs", ">", -16.0]],
+      "levels": [{"severity": "warn", "if": ["crest_factor_db", "<", 7.0]}],
+      "title": "ダイナミクスが潰れ気味です",
+      "detail": "クレストファクターが {crest_factor_db:.1f} dBです。",
+      "advice": "コンプレッサーやリミッターのゲインリダクションを減らすか、アタックを遅くしてトランジェントを残してください。"
+    },
+    {
+      "id": "flat_dynamics",
+      "analysis": ["loudness"],
+      "when": [["duration_sec", ">=", 60]],
+      "levels": [{"severity": "info", "if": ["loudness_range_lu", "<", 3.0]}],
+      "title": "曲全体の抑揚が小さめです",
+      "detail": "LRAが {loudness_range_lu:.1f} LUです。",
+      "advice": "静かな部分と盛り上がる部分の差を付けたい場合は、セクションごとの音量オートメーションを検討してください。"
+    },
+    {
+      "id": "resonance",
+      "analysis": ["spectrum"],
+      "levels": [
+        {"severity": "warn", "if": ["resonance_db", ">=", 12.0]},
+        {"severity": "info", "if": ["resonance_db", ">=", 8.0]}
+      ],
+      "title": "{resonance_hz:.0f} Hz付近に強いピークが検出されました",
+      "detail": "鳴り続けている細いピークが、周囲の帯域より {resonance_db:.1f} dB飛び出しています（同様のピークは計 {resonance_count} か所）。",
+      "advice": "狭帯域EQでのカットや共振元トラックの確認を検討してください。持続音やベースの基音など、演奏上の音程なら問題ありません。"
+    },
+    {
+      "id": "spectral_dip",
+      "analysis": ["spectrum"],
+      "when": [["resonance_count", "==", 0]],
+      "levels": [{"severity": "info", "if": ["dip_db", ">=", 12.0]}],
+      "title": "{dip_hz:.0f} Hz付近が大きくへこんでいます",
+      "detail": "両側の帯域より {dip_db:.1f} dB小さくなっています。",
+      "advice": "EQの削りすぎや、重ねたトラックどうしの位相の打ち消し合いがないか確認してください。"
+    },
+    {
+      "id": "too_much_low",
+      "analysis": ["spectrum"],
+      "levels": [
+        {"severity": "warn", "if": ["low_end_percent", ">", 92.0]},
+        {"severity": "info", "if": ["low_end_percent", ">", 85.0]}
+      ],
+      "title": "低域にエネルギーが集中しています",
+      "detail": "250 Hz以下がエネルギー全体の {low_end_percent:.0f}% を占めています。",
+      "advice": "ベースやキックの単体トラックなら自然な値です。ミックス全体の場合は、低域の音量や、不要な低音を切るローカットを確認してください。"
+    },
+    {
+      "id": "rumble",
+      "analysis": ["spectrum"],
+      "levels": [{"severity": "warn", "if": ["sub_percent", ">", 60.0]}],
+      "title": "超低域が多すぎる可能性があります",
+      "detail": "60 Hz以下がエネルギー全体の {sub_percent:.0f}% を占めています。",
+      "advice": "聞こえにくい低音が音量の余裕を使っています。低音が主役でないトラックに、30〜40 Hz付近のローカットを試してください。"
+    },
+    {
+      "id": "too_bright",
+      "analysis": ["spectrum"],
+      "levels": [
+        {"severity": "warn", "if": ["slope_db_per_octave", ">", -1.5]},
+        {"severity": "info", "if": ["slope_db_per_octave", ">", -2.5]}
+      ],
+      "title": "高域が強めです",
+      "detail": "全体の傾きが {slope_db_per_octave:.1f} dB/octです（ミックスでは -3〜-6 dB/oct程度が一般的です）。",
+      "advice": "耳に痛く感じる場合は、2〜8 kHz付近を下げるか、低域と中低域の量を見直してください。シンバルなど高音の単体トラックなら自然な値です。"
+    },
+    {
+      "id": "too_dark",
+      "analysis": ["spectrum"],
+      "levels": [{"severity": "info", "if": ["slope_db_per_octave", "<", -8.0]}],
+      "title": "高域が控えめです",
+      "detail": "全体の傾きが {slope_db_per_octave:.1f} dB/octです（ミックスでは -3〜-6 dB/oct程度が一般的です）。",
+      "advice": "こもって聞こえる場合は、200〜500 Hz付近を少し下げるか、高域をなだらかに持ち上げてください。低音の単体トラックなら自然な値です。"
+    },
+    {
+      "id": "high_cutoff",
+      "analysis": ["spectrum"],
+      "levels": [{"severity": "info", "if": ["cutoff_hz", "<", 18000]}],
+      "title": "{cutoff_hz:.0f} Hz付近より上の音がありません",
+      "detail": "高域が急に途切れています。MP3などの非可逆圧縮を通した音声によく見られる形です。",
+      "advice": "圧縮前の音源があれば、そちらを使ってください。意図したローパスフィルターなら問題ありません。"
+    },
+    {
+      "id": "dc_offset",
+      "analysis": ["spectrum"],
+      "levels": [{"severity": "warn", "if": ["dc_offset_dbfs", ">", -40.0]}],
+      "title": "直流成分（DCオフセット）があります",
+      "detail": "波形の中心が {dc_offset_dbfs:.1f} dBFSずれています。",
+      "advice": "音量の余裕が減り、編集点でノイズが出やすくなります。DC除去か、20 Hz付近のローカットをかけてください。"
+    },
+    {
+      "id": "short_for_tempo",
+      "analysis": ["musical"],
+      "levels": [{"severity": "info", "if": ["duration_sec", "<", 4.0]}],
+      "title": "音声が短いため、テンポは推定できません",
+      "detail": "解析した長さは {duration_sec:.1f} 秒です。",
+      "advice": "4秒以上、できれば10秒以上の音声で解析してください。"
+    },
+    {
+      "id": "unclear_tempo",
+      "analysis": ["musical"],
+      "levels": [{"severity": "info", "if": ["tempo_clarity", "<", 0.4]}],
+      "title": "テンポの推定は参考程度です",
+      "detail": "拍のはっきりさが {tempo_clarity:.2f} と低く、{tempo_bpm:.1f} BPMは外れている可能性があります。",
+      "advice": "ドラムなど拍のわかりやすい区間や、リズムのトラックだけで解析すると精度が上がります。"
+    },
+    {
+      "id": "unclear_key",
+      "analysis": ["musical"],
+      "levels": [{"severity": "info", "if": ["key_correlation", "<", 0.6]}],
+      "title": "キーの推定は参考程度です",
+      "detail": "{key} との一致度は {key_correlation:.2f} です。",
+      "advice": "打楽器や効果音が多いと、キーははっきり出ません。コードやメロディーのトラックで解析してください。"
+    },
+    {
+      "id": "close_keys",
+      "analysis": ["musical"],
+      "when": [["key_correlation", ">=", 0.6]],
+      "levels": [{"severity": "info", "if": ["key_margin", "<", 0.03]}],
+      "title": "キーの候補が複数あります",
+      "detail": "第1候補は {key} ですが、2番目の候補との差は {key_margin:.2f} しかありません。",
+      "advice": "平行調や属調と迷いやすい曲です。実際のコード進行も合わせて判断してください。"
+    },
+    {
+      "id": "detuned",
+      "analysis": ["musical"],
+      "levels": [
+        {"severity": "info", "if": ["tuning_cents", ">", 20.0]},
+        {"severity": "info", "if": ["tuning_cents", "<", -20.0]}
+      ],
+      "title": "基準ピッチがA=440 Hzからずれています",
+      "detail": "平均律から {tuning_cents:+.0f} centずれています。",
+      "advice": "ほかの楽器と重ねる場合は、チューニングをそろえてください。"
+    },
+    {
+      "id": "low_bit_rate",
+      "analysis": ["media"],
+      "levels": [
+        {"severity": "warn", "if": ["lossy_bit_rate_kbps", "<", 128]},
+        {"severity": "info", "if": ["lossy_bit_rate_kbps", "<", 256]}
+      ],
+      "title": "非可逆圧縮のビットレートが低めです",
+      "detail": "{codec_name}、{lossy_bit_rate_kbps:.0f} kbpsです。",
+      "advice": "制作の素材には、WAVやFLACなどの可逆形式か、より高いビットレートの音源を使ってください。"
+    },
+    {
+      "id": "lossy_source",
+      "analysis": ["media"],
+      "when": [["lossy_bit_rate_kbps", ">=", 256]],
+      "levels": [{"severity": "info", "if": ["is_lossless", "==", false]}],
+      "title": "非可逆圧縮の音源です",
+      "detail": "{codec_name}、{lossy_bit_rate_kbps:.0f} kbpsです。",
+      "advice": "聴くには十分ですが、加工して書き出し直すと音質が下がっていきます。可逆形式の元音源があれば、そちらを使ってください。"
+    },
+    {
+      "id": "low_sample_rate",
+      "analysis": ["media"],
+      "levels": [{"severity": "warn", "if": ["sample_rate_hz", "<", 44100]}],
+      "title": "サンプルレートが低めです",
+      "detail": "{sample_rate_hz:.0f} Hzのため、高い音は記録されていません。",
+      "advice": "44.1 kHz以上の元音源があれば、そちらを使ってください。"
+    },
+    {
+      "id": "low_bit_depth",
+      "analysis": ["media"],
+      "levels": [{"severity": "info", "if": ["bit_depth", "<", 16]}],
+      "title": "ビット深度が低めです",
+      "detail": "{bit_depth:.0f} bitです。",
+      "advice": "小さな音にノイズが目立ちます。16 bit以上の元音源があれば、そちらを使ってください。"
+    },
+    {
+      "id": "multiple_tracks",
+      "analysis": ["media"],
+      "levels": [{"severity": "info", "if": ["audio_track_count", ">", 1]}],
+      "title": "音声トラックが複数あります",
+      "detail": "{audio_track_count} 本のうち、最初のトラックを使っています。",
+      "advice": "別のトラックを解析したい場合は、動画編集ソフトなどで書き出してから読み込んでください。"
+    }
+  ]
+}

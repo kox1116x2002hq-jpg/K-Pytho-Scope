@@ -1,0 +1,9 @@
+numpy>=2.0
+scipy>=1.13
+matplotlib>=3.9
+soundfile>=0.13
+# analyzers/loudness.py が内部属性 Meter._filters を使うため、動作確認済みの 0.2 系に固定する。
+# 上げるときは backend/tests を通すこと。
+# NumPy / SciPy は 2.5.5 / 1.18.1 で確認済み。pyloudnorm 0.2.0 側に上限指定はないので、
+# どちらかをメジャー更新したときも同じテストで非互換がないか確かめる。
+pyloudnorm>=0.2.0,<0.3
